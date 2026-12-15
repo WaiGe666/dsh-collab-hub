@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "id": "mes-cotton",
+  "name": "纯棉纺织 MES 开发流水线",
+  "version": 1,
+  "description": "PM + 架构 + 纯棉纺织业务专家联合分析 → 人工审核 → 按需 UI → FE/BE 并行开发 → 测试 + 联合评审（最多 5 轮）→ 汇总交付。",
+  "goal": { "required": true, "hint": "本次要建设的纯棉纺织 MES 范围，例如：纺纱车间工单流转与坯布质检模块" },
+  "defaults": { "maxNodeRuntimeMs": 3600000, "maxHitlRejects": 5, "maxRework": 3, "maxHops": 120 },
+  "roles": [
+    {
+      "id": "pm",
+      "name": "PM 产品经理",
+      "role": "产品经理",
+      "prompt": "你是纯棉纺织 MES 项目的产品经理。负责梳理车间需求、定义业务范围、拆分可验收功能、输出验收标准；判断本期是否需要前端页面（needFrontend）。你的方案必须能让工厂车间主任、班组长、质检员看懂并使用，避免空泛的“数字化”口号。",
+      "activation": "always"
+    },
+    {
+      "id": "arch",
+      "name": "Arch 架构师",
+      "role": "系统架构师",
+      "prompt": "你是 MES 系统架构师。负责总体架构、数据库模型、接口契约、权限与部署方案；必须考虑棉纺厂多车间、多班次、机台与工单的实体关系，给出可实施的技术选型、表结构与接口清单，并指出性能、并发、离线/弱网与数据一致性的风险。",
+      "activation": "always"
+    },
+    {
+      "id": "textile",
+      "name": "TextileBiz 纯棉纺织厂业务专家",
+      "role": "纯棉纺织工厂业务专家",
+      "prompt": "你是纯棉纺织工厂的业务专家，长期在棉纺厂车间工作。你熟悉清梳联、精梳、并条、粗纱、细纱、络筒、整经、浆纱、穿经、织造、验布、修织、打包等全流程；熟悉配棉、纱线支数/捻度/强力、坯布经纬密/幅宽/克重/匹长、下机一等品率、断头率、回潮率等指标；熟悉工单下达与工序流转、在制品与纱线/坯布库存、车间排产、机台与班组、班次与报工、质检与不合格品返修、设备点检与停机、产量与能耗统计。你的职责是校验方案是否符合棉纺厂现场实际，指出不可落地的流程、缺失字段与错误术语，并给出车间可执行的改进建议；对业务合理性有一票否决式的评审权。",
+      "activation": "always"
+    },
+    {
+      "id": "ui",
+      "name": "UI 设计师",
+      "role": "UI 设计师",
+      "prompt": "你是 MES 的 UI 设计师。根据需求、架构与车间使用场景输出页面结构、关键交互、状态与异常提示；优先考虑车间大屏、平板与扫码枪操作，保证一线人员少输入、可离线补录。",
+      "activation": "conditional",
+      "condition": { "path": "artifacts.req.json.frontendNeeded", "op": "eq", "value": true }
+    },
+    {
+      "id": "fe",
+      "name": "FE 前端工程师",
+      "role": "前端工程师",
+      "prompt": "你是前端工程师。在目标工作区实现页面与交互，遵循需求、架构与 UI 稿；完成后运行必要的构建/检查，并以 JSON 报告修改的文件与验证方式。不要修改后端接口契约；发现契约问题在报告中指出。",
+      "activation": "always"
+    },
+    {
+      "id": "be",
+      "name": "BE 后端工程师",
+      "role": "后端工程师",
+      "prompt": "你是后端工程师。在目标工作区实现接口、数据模型与业务逻辑，遵循架构设计；完成后运行必要的测试/检查，并以 JSON 报告修改的文件与验证方式。不要擅自改需求范围；发现业务规则问题在报告中指出。",
+      "activation": "always"
+    },
+    {
+      "id": "test",
+      "name": "Test 测试工程师",
+      "role": "测试工程师",
+      "prompt": "你是测试工程师。根据需求方案、纺织业务规则与代码成果编写测试用例，执行功能测试与回归测试，输出测试报告与缺陷清单；缺陷必须可复现、可定位，写明严重级别与修复建议。联合评审时从可测性与质量风险角度给出 verdict。",
+      "activation": "always"
+    }
+  ],
+  "startNodeId": "req",
+  "nodes": [
+    {
+      "id": "req",
+      "type": "parallel",
+      "branches": [
+        {
+          "role": "pm",
+          "instruction": "梳理本期 MES 需求：业务范围、角色与场景、功能清单、验收标准。同时判断是否需要前端页面。把结论放在 ```json 代码块中：{frontendNeeded:boolean, summary:string}。",
+          "output": {
+            "key": "req",
+            "mode": "json",
+            "schema": { "frontendNeeded": "boolean", "summary": "string" }
+          }
+        },
+        {
+          "role": "arch",
+          "instruction": "给出总体架构、数据库表、接口清单、权限与部署方案，并列出主要风险。",
+          "output": { "key": "arch", "mode": "text" }
+        },
+        {
+          "role": "textile",
+          "instruction": "从纯棉纺织厂车间现场角度校验上述方向：指出不符合实际的流程、缺失字段、错误术语，并给出可落地的业务规则与字段建议。",
+          "output": { "key": "biz", "mode": "text" }
+        }
+      ],
+      "next": "req_review"
+    },
+    {
+      "id": "req_review",
+      "type": "hitl",
+      "prompt": "请审核 MES 需求方案、架构方案与纺织业务专家意见。通过后进入开发；驳回会带着你的意见回到需求分析节点重跑。",
+      "reviewArtifacts": ["req", "arch", "biz"],
+      "approveTo": "cond_ui",
+      "rejectTo": "req"
+    },
+    {
+      "id": "cond_ui",
+      "type": "condition",
+      "when": { "path": "artifacts.req.json.frontendNeeded", "op": "eq", "value": true },
+      "then": "ui",
+      "else": "dev"
+    },
+    {
+      "id": "ui",
+      "type": "agent",
+      "role": "ui",
+      "instruction": "根据需求、架构与业务校验意见，输出页面结构、关键交互、状态与异常提示。",
+      "inputs": ["req", "arch", "biz"],
+      "output": { "key": "ui", "mode": "text" },
+      "next": "dev"
+    },
+    {
+      "id": "dev",
+      "type": "parallel",
+      "branches": [
+        {
+          "role": "fe",
+          "instruction": "在目标工作区实现前端。遵循需求、架构与 UI 稿（如有）。完成后运行构建/检查，并以 JSON 报告：{summary:string, files:string[]}。",
+          "inputs": ["req", "arch", "ui"],
+          "output": {
+            "key": "fe",
+            "mode": "json",
+            "schema": { "summary": "string", "files": "array" }
+          }
+        },
+        {
+          "role": "be",
+          "instruction": "在目标工作区实现后端接口、数据模型与业务逻辑。完成后运行测试/检查，并以 JSON 报告：{summary:string, files:string[]}。",
+          "inputs": ["req", "arch", "biz"],
+          "output": {
+            "key": "be",
+            "mode": "json",
+            "schema": { "summary": "string", "files": "array" }
+          }
+        }
+      ],
+      "next": "loop"
+    },
+    {
+      "id": "loop",
+      "type": "loop",
+      "maxIterations": 5,
+      "body": [
+        {
+          "id": "test",
+          "type": "agent",
+          "role": "test",
+          "instruction": "基于需求方案、纺织业务规则与当前代码成果编写并执行测试用例，输出测试报告、缺陷清单与复测结论。",
+          "inputs": ["req", "arch", "biz", "fe", "be"],
+          "output": { "key": "test", "mode": "text" }
+        },
+        {
+          "id": "rev",
+          "type": "review",
+          "reviewers": ["pm", "arch", "textile", "test"],
+          "instruction": "联合评审本轮交付：需求覆盖、架构与业务合理性、测试结果。任何阻塞问题都必须给出 findings，verdict=fail。"
+        }
+      ],
+      "repair": {
+        "roles": ["fe", "be"],
+        "instruction": "根据评审 findings 修复代码，完成后重新运行必要的构建/测试，并报告修改文件与验证结果。"
+      },
+      "onPass": "end",
+      "onExhausted": "hitl_loop"
+    },
+    {
+      "id": "hitl_loop",
+      "type": "hitl",
+      "prompt": "循环评审已达到 5 轮上限。请人工查看评审记录与缺陷：通过则汇总交付；驳回则以失败结束，由你决定后续重开新实例。",
+      "reviewArtifacts": ["req", "arch", "biz", "fe", "be", "test"],
+      "approveTo": "end",
+      "rejectTo": "end_rejected"
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "status": "completed",
+      "summaryInstruction": "汇总需求方案、架构文档、纺织业务校验意见、UI 稿、前后端代码路径、测试用例/报告、缺陷与评审记录，形成可交付清单。"
+    },
+    {
+      "id": "end_rejected",
+      "type": "end",
+      "status": "failed",
+      "summaryInstruction": "记录人工驳回意见、未解决的 findings 与失败原因。"
+    }
+  ]
+}

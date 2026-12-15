@@ -1,0 +1,47 @@
+{
+  "name": "@local/dsh-collab-hub",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "协同枢纽：Studio 名册桥接 AgentTeams，配置化业务流水线，任务看板自动同步。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WaiGe666/dsh-collab-hub.git"
+  },
+  "homepage": "https://github.com/WaiGe666/dsh-collab-hub#readme",
+  "bugs": {
+    "url": "https://github.com/WaiGe666/dsh-collab-hub/issues"
+  },
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "templates/*.json",
+    "docs",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "check": "node scripts/validate-manifest.mjs"
+  }
+}

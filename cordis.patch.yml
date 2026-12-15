@@ -1,0 +1,7 @@
+# 协同枢纽桥接插件：只插入自己的 host row。
+# 上游插件（dsh-agent-studio / @nanmicoder/dsh-agent-teams / 任务看板）保持各自的
+# bundle 与升级节奏；本插件不修改、不覆盖它们的 row。
+- insert:
+    - id: collab-hub
+      name: '@local/dsh-collab-hub'
+      config: {}

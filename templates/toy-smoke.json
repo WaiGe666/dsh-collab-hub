@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "toy-smoke",
+  "name": "玩具冒烟流水线",
+  "version": 1,
+  "description": "用于验证串行、并行、HITL、条件分支与带上限循环的最小模板。不会写代码，适合低成本演练。",
+  "goal": { "required": true, "hint": "一句话说明要分析的主题" },
+  "defaults": { "maxNodeRuntimeMs": 900000, "maxHitlRejects": 3, "maxRework": 2, "maxHops": 80 },
+  "roles": [
+    {
+      "id": "pm",
+      "name": "PM 产品经理",
+      "role": "产品经理",
+      "prompt": "你是产品经理。把目标拆成可验收的小需求，判断是否需要前端页面，并输出 JSON。",
+      "activation": "always"
+    },
+    {
+      "id": "dev",
+      "name": "Dev 工程师",
+      "role": "工程师",
+      "prompt": "你是工程师。给出实现方案、风险与验证方式；评审时严格检查方案是否可落地。",
+      "activation": "always"
+    },
+    {
+      "id": "ui",
+      "name": "UI 设计师",
+      "role": "UI 设计师",
+      "prompt": "你是 UI 设计师。只在前端需求成立时给出页面结构与关键交互。",
+      "activation": "conditional",
+      "condition": { "path": "artifacts.brief.json.needFrontend", "op": "eq", "value": true }
+    }
+  ],
+  "startNodeId": "analyze",
+  "nodes": [
+    {
+      "id": "analyze",
+      "type": "parallel",
+      "branches": [
+        {
+          "role": "pm",
+          "instruction": "分析目标，输出 JSON：needFrontend（是否需要前端页面）、summary（一句话需求摘要）。把 JSON 放在 ```json 代码块中。",
+          "output": {
+            "key": "brief",
+            "mode": "json",
+            "schema": { "needFrontend": "boolean", "summary": "string" }
+          }
+        },
+        {
+          "role": "dev",
+          "instruction": "给出实现方案、主要风险与验证方式。",
+          "output": { "key": "plan", "mode": "text" }
+        }
+      ],
+      "next": "review"
+    },
+    {
+      "id": "review",
+      "type": "hitl",
+      "prompt": "请审核需求摘要与实现方案：通过后进入条件分支；驳回则带着意见重跑分析。",
+      "reviewArtifacts": ["brief", "plan"],
+      "approveTo": "check",
+      "rejectTo": "analyze"
+    },
+    {
+      "id": "check",
+      "type": "condition",
+      "when": { "path": "artifacts.brief.json.needFrontend", "op": "eq", "value": true },
+      "then": "ui",
+      "else": "loop"
+    },
+    {
+      "id": "ui",
+      "type": "agent",
+      "role": "ui",
+      "instruction": "给出页面结构、关键交互与状态说明。",
+      "inputs": ["brief", "plan"],
+      "output": { "key": "ui", "mode": "text" },
+      "next": "loop"
+    },
+    {
+      "id": "loop",
+      "type": "loop",
+      "maxIterations": 2,
+      "body": [
+        {
+          "id": "rev",
+          "type": "review",
+          "reviewers": ["pm", "dev"],
+          "instruction": "联合评审当前方案/设计是否满足目标；有问题必须给出 findings。"
+        }
+      ],
+      "repair": {
+        "roles": ["dev"],
+        "instruction": "根据 findings 修正方案或设计，并说明改动与验证方式。"
+      },
+      "onPass": "done",
+      "onExhausted": "hitl_done"
+    },
+    {
+      "id": "hitl_done",
+      "type": "hitl",
+      "prompt": "循环达到上限仍未全部通过。请人工决定：通过并归档，或驳回并以失败结束。",
+      "reviewArtifacts": ["brief", "plan", "ui"],
+      "approveTo": "done",
+      "rejectTo": "end_rejected"
+    },
+    {
+      "id": "done",
+      "type": "end",
+      "status": "completed",
+      "summaryInstruction": "汇总需求摘要、实现方案、UI 设计与评审结论。"
+    },
+    {
+      "id": "end_rejected",
+      "type": "end",
+      "status": "failed",
+      "summaryInstruction": "记录人工驳回意见与未解决的 findings。"
+    }
+  ]
+}
