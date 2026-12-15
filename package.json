@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-collab-hub",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "协同枢纽：Studio 名册桥接 AgentTeams，配置化业务流水线，任务看板自动同步。",

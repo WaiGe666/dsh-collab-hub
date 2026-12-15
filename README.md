@@ -2,7 +2,7 @@
 
 DeepSeek Harness 的枢纽桥接插件：把 **Studio 名册** 与 **AgentTeams** 接起来，提供配置化业务流水线、人工审核（HITL）、带上限的循环评审、实例级记忆隔离，并把状态自动同步到 **dsh-web 任务看板**。
 
-> 版本 **0.3.0** · 仓库：[WaiGe666/dsh-collab-hub](https://github.com/WaiGe666/dsh-collab-hub)
+> 版本 **0.3.1** · 仓库：[WaiGe666/dsh-collab-hub](https://github.com/WaiGe666/dsh-collab-hub)
 
 - 不修改任何上游插件源码；上游独立安装、独立升级。
 - 不接入 dsh-web 的“Agent 中心 / 智能体小队”，不复用 Studio 面板/预设绑定；Studio 仅作为只读名册来源。
